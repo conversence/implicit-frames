@@ -1,0 +1,23 @@
+{
+  "name": "implicit-frames",
+  "version": "0.0.1",
+  "description": "Interpreter for MIRA implied-subframe rule tables (draft 0). See ../library.md.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "demo": "node demo/scenarios.ts"
+  },
+  "dependencies": {
+    "n3": "^1.17.0"
+  },
+  "devDependencies": {
+    "@rdfjs/types": "^1.1.2",
+    "@types/n3": "^1.16.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

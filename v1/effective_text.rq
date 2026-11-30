@@ -1,0 +1,14 @@
+# Step 2, run once after the OWL RL closure (stratified: it only reads step 1 output).
+# The effective observation statement text of an Evidence:
+# - minted claim (fr:observationStatementRule): the frame's asserted text wins;
+# - referenced claim (general property only): the claim's text wins.
+PREFIX mira: <http://purl.org/mira-science/mira#>
+PREFIX fr: <http://example.org/frames/rules#>
+
+INSERT { ?e fr:effectiveText ?t }
+WHERE {
+  { ?e fr:observationStatementRule ?c ; mira:observationStatementText ?t }
+  UNION
+  { ?e mira:observationStatement ?c ; fr:claimText ?t
+    FILTER NOT EXISTS { ?e fr:observationStatementRule ?c } }
+}

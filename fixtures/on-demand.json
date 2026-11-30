@@ -1,0 +1,22 @@
+{
+  "description": "Explicit materialization, the two on-demand readings (byc:premise is not cascading), and requests that name no applicable rule.",
+  "rules": "../rules/evidence.rules.json",
+  "data": ["../evidence.ttl", "../evidence_edge_cases.ttl"],
+  "stripTriggers": true,
+  "prefixes": { "d": "http://example.org/frames/data/" },
+  "steps": [
+    { "op": "materialize", "iri": "d:L1#bycelium", "expect": "ok" },
+    { "op": "describe", "iri": "d:L1#bycelium", "expect": {
+      "byc:contribution": ["d:Photo51"], "byc:target": ["d:C1"], "byc:premise": [] } },
+    { "op": "get", "iri": "d:L1#bycelium", "property": "byc:premise", "expect": ["d:L1#recontextualized"] },
+    { "op": "describe", "iri": "d:L1#bycelium", "expect": { "byc:premise": ["d:L1#recontextualized"] } },
+    { "op": "materialize", "iri": "d:L1#recontextualization", "expect": "ok" },
+    { "op": "materialized", "expect": [
+      "d:L3#recontextualization", "d:L3#recontextualized", "d:E3#observationStatement",
+      "d:X2#observationStatement",
+      "d:L1#bycelium", "d:L1#recontextualized", "d:L1#recontextualization", "d:E1#observationStatement" ] },
+    { "op": "materialize", "iri": "d:L1#nonsense", "expect": "error" },
+    { "op": "materialize", "iri": "d:E1#epistemicLink", "expect": "error" },
+    { "op": "materialize", "iri": "d:C1", "expect": "error" }
+  ]
+}

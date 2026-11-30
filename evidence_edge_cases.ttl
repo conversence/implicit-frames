@@ -1,0 +1,25 @@
+# Synthetic cases for the text precedence rules (step 2) and anomaly reports.
+# Loaded together with evidence.ttl by check_evidence.py.
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dgb: <https://discoursegraphs.com/schema/dg_base#> .
+@prefix mira: <http://purl.org/mira-science/mira#> .
+@prefix fr: <http://example.org/frames/rules#> .
+@prefix : <http://example.org/frames/data/> .
+
+# X1 references an existing claim K instead of minting one, with a paraphrased title.
+:K a mira:Claim ; dct:title "Existing claim" .
+<http://example.org/frames/data/X1#it> a mira:Evidence ;
+    dct:title "Paraphrase of the existing claim" ;
+    mira:observationStatement :K .
+
+# X2 mints its claim; later someone else writes another title on it.
+<http://example.org/frames/data/X2#it> a mira:Evidence ;
+    dct:title "Original wording" ;
+    fr:observationStatementRule <http://example.org/frames/data/X2#observationStatement> .
+<http://example.org/frames/data/X2#observationStatement> dct:title "Later rewording" .
+
+# Y1 links X1 to a claim; its re-contextualized claim defaults to K's text.
+<http://example.org/frames/data/Y1#it> a mira:supports ;
+    dgb:source <http://example.org/frames/data/X1#it> ;
+    dgb:destination :C1 ;
+    fr:recontextualizedRule <http://example.org/frames/data/Y1#recontextualized> .

@@ -1,0 +1,23 @@
+{
+  "description": "All stored triggers removed. References by IRI still materialize (K3's opposes target, X2's foreign title), and required bindings cascade, unlike OWL alone (see check_evidence.py).",
+  "rules": "../rules/evidence.rules.json",
+  "data": ["../evidence.ttl", "../evidence_edge_cases.ttl"],
+  "stripTriggers": true,
+  "prefixes": { "d": "http://example.org/frames/data/" },
+  "steps": [
+    { "op": "materialized", "expect": [
+      "d:L3#recontextualization", "d:L3#recontextualized", "d:E3#observationStatement",
+      "d:X2#observationStatement" ] },
+    { "op": "newTriggers", "expect": [
+      ["d:L3#it", "fr:recontextualizationRule", "d:L3#recontextualization"],
+      ["d:L3#it", "fr:recontextualizedRule", "d:L3#recontextualized"],
+      ["d:E3#it", "fr:observationStatementRule", "d:E3#observationStatement"],
+      ["d:X2#it", "fr:observationStatementRule", "d:X2#observationStatement"] ] },
+    { "op": "describe", "iri": "d:L3#recontextualization", "expect": {
+      "dgb:source": ["d:E3#observationStatement"], "dgb:destination": ["d:L3#recontextualized"] } },
+    { "op": "describe", "iri": "d:L3#recontextualized", "expect": {
+      "dct:title": [{ "literal": "Ivermectin inhibits SARS-CoV-2 replication." }] } },
+    { "op": "describe", "iri": "d:E3#observationStatement", "expect": {
+      "dct:title": [{ "literal": "A single 5 µM dose of ivermectin reduced SARS-CoV-2 RNA about 5000-fold in Vero/hSLAM cells after 48 hours" }] } }
+  ]
+}

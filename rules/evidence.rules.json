@@ -1,0 +1,98 @@
+{
+  "format": "implicit-frames-rules/0",
+  "comment": "Hand-written counterpart of the rules in ../evidence.ttl. cascade = the slot is required on the subframe class (an assumption until the LinkML generator derives it). byc:premise is left on demand on purpose, to exercise that path.",
+  "prefixes": {
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "dct": "http://purl.org/dc/terms/",
+    "dgb": "https://discoursegraphs.com/schema/dg_base#",
+    "mira": "http://purl.org/mira-science/mira#",
+    "byc": "http://example.org/bycelium#",
+    "fr": "http://example.org/frames/rules#"
+  },
+  "rules": [
+    {
+      "key": "observationStatement",
+      "domain": { "types": ["mira:Evidence"] },
+      "slot": "mira:observationStatement",
+      "variants": [{ "trigger": "fr:observationStatementRule", "type": "mira:Claim" }],
+      "bindings": [
+        { "property": "dct:title", "path": ["dct:title"] },
+        { "property": "dct:creator", "path": ["dct:creator"] }
+      ]
+    },
+    {
+      "key": "interpretationLink",
+      "domain": { "types": ["mira:Evidence"] },
+      "slot": "mira:interpretationLink",
+      "variants": [{ "trigger": "fr:interpretationLinkRule", "type": "mira:interprets" }],
+      "bindings": [
+        { "property": "dgb:source", "path": ["mira:observationStatement"], "cascade": true },
+        { "property": "dgb:destination", "path": ["mira:observationBase"], "cascade": true }
+      ]
+    },
+    {
+      "key": "validityClaim",
+      "domain": { "types": ["mira:Evidence"] },
+      "slot": "mira:validityClaim",
+      "variants": [{ "trigger": "fr:validityClaimRule", "type": "mira:Claim" }],
+      "bindings": []
+    },
+    {
+      "key": "recontextualized",
+      "domain": {
+        "types": ["mira:supports", "mira:opposes"],
+        "where": [{ "path": ["dgb:source"], "type": "mira:Evidence" }]
+      },
+      "slot": "mira:recontextualized",
+      "variants": [{ "trigger": "fr:recontextualizedRule", "type": "mira:Claim" }],
+      "bindings": [
+        {
+          "property": "dct:title",
+          "path": ["mira:recontextualizedText"],
+          "default": ["dgb:source", "mira:observationStatement", "dct:title"]
+        }
+      ]
+    },
+    {
+      "key": "recontextualization",
+      "domain": {
+        "types": ["mira:supports", "mira:opposes"],
+        "where": [{ "path": ["dgb:source"], "type": "mira:Evidence" }]
+      },
+      "slot": "mira:recontextualization",
+      "variants": [{ "trigger": "fr:recontextualizationRule", "type": "mira:recontextualizes" }],
+      "bindings": [
+        { "property": "dgb:source", "path": ["dgb:source", "mira:observationStatement"], "cascade": true },
+        { "property": "dgb:destination", "path": ["mira:recontextualized"], "cascade": true }
+      ]
+    },
+    {
+      "key": "epistemicLink",
+      "domain": {
+        "types": ["mira:supports", "mira:opposes"],
+        "where": [{ "path": ["dgb:source"], "type": "mira:Evidence" }]
+      },
+      "variants": [
+        { "when": "mira:supports", "trigger": "fr:supportLinkRule", "type": "mira:supports" },
+        { "when": "mira:opposes", "trigger": "fr:opposeLinkRule", "type": "mira:opposes" }
+      ],
+      "bindings": [
+        { "property": "dgb:source", "path": ["mira:recontextualized"], "cascade": true },
+        { "property": "dgb:destination", "path": ["dgb:destination"], "cascade": true }
+      ]
+    },
+    {
+      "key": "bycelium",
+      "domain": {
+        "types": ["mira:supports", "mira:opposes"],
+        "where": [{ "path": ["dgb:source"], "type": "mira:Evidence" }]
+      },
+      "variants": [{ "trigger": "fr:byceliumRule", "type": "byc:Evidence" }],
+      "bindings": [
+        { "property": "byc:contribution", "path": ["dgb:source", "mira:observationBase"], "cascade": true },
+        { "property": "byc:premise", "path": ["mira:recontextualized"] },
+        { "property": "byc:target", "path": ["dgb:destination"], "cascade": true }
+      ]
+    }
+  ]
+}

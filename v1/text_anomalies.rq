@@ -1,0 +1,21 @@
+# Text disagreements, reported on the side that lost (see effective_text.rq).
+PREFIX mira: <http://purl.org/mira-science/mira#>
+PREFIX fr: <http://example.org/frames/rules#>
+PREFIX dct: <http://purl.org/dc/terms/>
+
+SELECT ?node ?kind ?text
+WHERE {
+  {
+    # minted claim carries a title that did not come from its frame
+    ?e fr:observationStatementRule ?node ; mira:observationStatementText ?a .
+    ?node dct:title ?text
+    FILTER (?text != ?a)
+    BIND ("foreign title on minted claim" AS ?kind)
+  } UNION {
+    # frame's own text differs from the claim it references
+    ?node mira:observationStatement ?c ; mira:observationStatementText ?text ; fr:claimText ?t
+    FILTER NOT EXISTS { ?node fr:observationStatementRule ?c }
+    FILTER (?text != ?t)
+    BIND ("frame text differs from referenced claim" AS ?kind)
+  }
+}

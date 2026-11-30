@@ -1,0 +1,35 @@
+# WIP: subframe inference by OWL RL. See README.md.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix dgb: <https://discoursegraphs.com/schema/dg_base#> .
+@prefix : <http://example.org/frames/> .
+
+## Schema
+
+# The subframe class: a punned relation definition (cf. dg_base.ttl, end of file).
+:br a owl:ObjectProperty ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty rdf:predicate ; owl:hasValue :br ] .
+
+# The frame class.
+:SomeFrame a owl:Class .
+
+# The subframe rule is a property from the frame to its subframe.
+# Its range is the subframe class, which types the subframe.
+# Do NOT make it functional: alternate realizations would become owl:sameAs the canonical one.
+:supportTriple a owl:ObjectProperty ;
+    rdfs:domain :SomeFrame ;
+    rdfs:range :br .
+:supportTripleOf owl:inverseOf :supportTriple .
+
+# Slot bindings: property chains starting from the inverse of the rule,
+# so they only fire on subframes of that rule.
+dgb:source owl:propertyChainAxiom ( :supportTripleOf :about ) .
+dgb:destination owl:propertyChainAxiom ( :supportTripleOf :target ) .
+
+## Data
+
+:F a :SomeFrame ; :about :x ; :target :y .
+
+# Materialization: the single asserted triple, with the IRI derived as F#<rule key>.
+:F :supportTriple <http://example.org/frames/F#supportTriple> .

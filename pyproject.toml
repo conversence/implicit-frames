@@ -1,0 +1,9 @@
+[project]
+name = "implicit-frames"
+version = "0.0.1"
+description = "Implied subframes: design notes, OWL checks and conformance fixtures"
+requires-python = ">=3.12"
+dependencies = ["rdflib>=7", "owlrl>=7"]
+
+[tool.uv]
+package = false

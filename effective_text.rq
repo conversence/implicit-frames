@@ -1,0 +1,33 @@
+# Step 2, run once after the OWL RL closure. Stratified: the first update only reads
+# step 1 output, the second also reads the first. Sets fr:effectiveText on claims.
+PREFIX mira: <http://purl.org/mira-science/mira#>
+PREFIX fr: <http://example.org/frames/rules#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX dgb: <https://discoursegraphs.com/schema/dg_base#>
+
+# Observation statements:
+# - minted: the Evidence's title wins;
+# - referenced: the claim's own title wins.
+INSERT { ?c fr:effectiveText ?t }
+WHERE {
+  { ?e fr:observationStatementRule ?c ; dct:title ?t }
+  UNION
+  { ?e mira:observationStatement ?c . ?c dct:title ?t
+    FILTER NOT EXISTS { ?e fr:observationStatementRule ?c } }
+} ;
+
+# Re-contextualized claims:
+# - minted, with a reformulation on the link: the reformulation;
+# - minted, without one: the default, i.e. the observation statement's effective text;
+# - referenced: the claim's own title.
+INSERT { ?r fr:effectiveText ?t }
+WHERE {
+  { ?l fr:recontextualizedRule ?r ; mira:recontextualizedText ?t }
+  UNION
+  { ?l fr:recontextualizedRule ?r ;
+       dgb:source/mira:observationStatement/fr:effectiveText ?t
+    FILTER NOT EXISTS { ?l mira:recontextualizedText ?x } }
+  UNION
+  { ?l mira:recontextualized ?r . ?r dct:title ?t
+    FILTER NOT EXISTS { ?l fr:recontextualizedRule ?r } }
+}

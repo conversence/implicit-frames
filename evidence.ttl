@@ -1,0 +1,160 @@
+# WIP: MIRA Evidence as two frames (Evidence + evidence link), following
+# the MIRA evidence report (not yet public). See README.md, "Application: MIRA Evidence".
+# mira: terms marked (proposed) do not exist in the MIRA schema yet; fr: rule properties are
+# illustrative. Check with: uv run python check_evidence.py
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dgb: <https://discoursegraphs.com/schema/dg_base#> .
+@prefix mira: <http://purl.org/mira-science/mira#> .
+@prefix byc: <http://example.org/bycelium#> .
+@prefix fr: <http://example.org/frames/rules#> .
+@prefix : <http://example.org/frames/data/> .
+
+## Epistemic links (proposed): abstract super-relation, mirrored on the class side (punning).
+# The range is widened from Claim, so that a link can be the target of another link.
+
+mira:supports rdfs:subPropertyOf mira:epistemicLink ; rdfs:subClassOf mira:epistemicLink .
+mira:opposes rdfs:subPropertyOf mira:epistemicLink ; rdfs:subClassOf mira:epistemicLink .
+mira:epistemicLink rdfs:range mira:Arguable .
+mira:Claim rdfs:subClassOf mira:Arguable .
+dgb:RelationInstance rdfs:subClassOf mira:Arguable .
+mira:interprets rdfs:subClassOf dgb:RelationInstance .
+mira:recontextualizes rdfs:subClassOf dgb:RelationInstance .
+mira:epistemicLink rdfs:subClassOf dgb:RelationInstance .
+
+# An evidence link is a supports/opposes instance whose subject is an Evidence.
+mira:EvidenceLink owl:equivalentClass [ owl:intersectionOf ( mira:epistemicLink
+    [ a owl:Restriction ; owl:onProperty dgb:source ; owl:someValuesFrom mira:Evidence ] ) ] .
+
+## Evidence frame: rules
+# General (slot) property: any realization, minted or referenced.
+# Rule sub-property: asserted by the normalizer only when it mints, at <frame>#<slot>.
+
+fr:observationStatementRule rdfs:subPropertyOf mira:observationStatement ; rdfs:range mira:Claim .
+fr:observationStatementRuleOf owl:inverseOf fr:observationStatementRule .
+fr:interpretationLinkRule rdfs:subPropertyOf mira:interpretationLink ; rdfs:range mira:interprets .
+fr:interpretationLinkRuleOf owl:inverseOf fr:interpretationLinkRule .
+# Declared, never minted in the examples: stays implicit until someone needs it.
+fr:validityClaimRule rdfs:subPropertyOf mira:validityClaim ; rdfs:range mira:Claim .
+
+# Push: frame -> minted subframe
+dct:title owl:propertyChainAxiom ( fr:observationStatementRuleOf dct:title ) .
+dct:creator owl:propertyChainAxiom ( fr:observationStatementRuleOf dct:creator ) .
+dgb:source owl:propertyChainAxiom ( fr:interpretationLinkRuleOf mira:observationStatement ) .
+dgb:destination owl:propertyChainAxiom ( fr:interpretationLinkRuleOf mira:observationBase ) .
+
+# Derived slot, not a subframe: the activity that generated the observation base.
+mira:observationOriginActivity owl:propertyChainAxiom ( mira:observationBase prov:wasGeneratedBy ) .
+
+## Evidence link frame: rules (domain: mira:EvidenceLink)
+
+fr:recontextualizedRule rdfs:subPropertyOf mira:recontextualized ; rdfs:range mira:Claim .
+fr:recontextualizedRuleOf owl:inverseOf fr:recontextualizedRule .
+fr:recontextualizationRule rdfs:subPropertyOf mira:recontextualization ;
+    rdfs:range mira:recontextualizes .
+fr:recontextualizationRuleOf owl:inverseOf fr:recontextualizationRule .
+# One minting rule per polarity, sharing the key #epistemicLink.
+fr:epistemicLinkRule rdfs:range mira:epistemicLink .
+fr:supportLinkRule rdfs:subPropertyOf fr:epistemicLinkRule ; rdfs:range mira:supports .
+fr:opposeLinkRule rdfs:subPropertyOf fr:epistemicLinkRule ; rdfs:range mira:opposes .
+fr:epistemicLinkRuleOf owl:inverseOf fr:epistemicLinkRule .
+
+# Push: an explicit reformulation on the link becomes the re-contextualized claim's title.
+# Without one, the default (same text as the observation) is applied in step 2.
+dct:title owl:propertyChainAxiom ( fr:recontextualizedRuleOf mira:recontextualizedText ) .
+# Re-contextualization: original = the evidence's observation statement.
+dgb:source owl:propertyChainAxiom
+    ( fr:recontextualizationRuleOf dgb:source mira:observationStatement ) .
+dgb:destination owl:propertyChainAxiom ( fr:recontextualizationRuleOf mira:recontextualized ) .
+# Epistemic link: premise = re-contextualized claim, conclusion = the link's target.
+dgb:source owl:propertyChainAxiom ( fr:epistemicLinkRuleOf mira:recontextualized ) .
+dgb:destination owl:propertyChainAxiom ( fr:epistemicLinkRuleOf dgb:destination ) .
+
+## Mapping: Bycelium Evidence as a subframe of the evidence link (L#bycelium)
+
+fr:byceliumRule rdfs:range byc:Evidence .
+fr:byceliumRuleOf owl:inverseOf fr:byceliumRule .
+byc:contribution owl:propertyChainAxiom ( fr:byceliumRuleOf dgb:source mira:observationBase ) .
+byc:premise owl:propertyChainAxiom ( fr:byceliumRuleOf mira:recontextualized ) .
+byc:target owl:propertyChainAxiom ( fr:byceliumRuleOf dgb:destination ) .
+
+## Data. Only the triples marked "normalizer" are not stored by practitioners.
+## Here the normalizer mints everything, so that the check can see it all.
+
+### Photograph 51 (report: "Worked example: Photograph 51")
+
+<http://example.org/frames/data/E1#it> a mira:Evidence ;
+    dct:title "X-ray diffraction of DNA fibers produced an X-shaped pattern with 3.4 nm spacing" ;
+    mira:sourceDocument :D1 ;
+    mira:observationBase :Photo51 ;
+    # normalizer:
+    fr:observationStatementRule <http://example.org/frames/data/E1#observationStatement> ;
+    fr:interpretationLinkRule <http://example.org/frames/data/E1#interpretationLink> .
+
+:Photo51 a prov:Entity ; prov:wasGeneratedBy :S1 .
+:S1 a mira:Study ; dct:title "X-ray fiber diffraction of B-form DNA, Franklin and Gosling, 1952" .
+:D1 a mira:SourceDocument ; mira:describesActivity :S1 ;
+    dct:title "Franklin and Gosling, Nature, 25 April 1953" .
+:C1 a mira:Claim ; dct:title "DNA forms a double helix." .
+:C2 a mira:Claim ;
+    dct:title "DNA forms a triple helix, with the phosphates on the inside." .
+
+<http://example.org/frames/data/L1#it> a mira:supports ;
+    dgb:source <http://example.org/frames/data/E1#it> ;
+    dgb:destination :C1 ;
+    # normalizer:
+    fr:recontextualizedRule <http://example.org/frames/data/L1#recontextualized> ;
+    fr:recontextualizationRule <http://example.org/frames/data/L1#recontextualization> ;
+    fr:supportLinkRule <http://example.org/frames/data/L1#epistemicLink> ;
+    fr:byceliumRule <http://example.org/frames/data/L1#bycelium> .
+
+<http://example.org/frames/data/L2#it> a mira:opposes ;
+    dgb:source <http://example.org/frames/data/E1#it> ;
+    dgb:destination :C2 ;
+    # normalizer:
+    fr:recontextualizedRule <http://example.org/frames/data/L2#recontextualized> ;
+    fr:recontextualizationRule <http://example.org/frames/data/L2#recontextualization> ;
+    fr:opposeLinkRule <http://example.org/frames/data/L2#epistemicLink> .
+
+### Ivermectin (report: "Worked example: a contested context shift")
+
+<http://example.org/frames/data/E3#it> a mira:Evidence ;
+    dct:title "A single 5 µM dose of ivermectin reduced SARS-CoV-2 RNA about 5000-fold in Vero/hSLAM cells after 48 hours" ;
+    mira:sourceDocument :D3 ;
+    mira:observationBase :E3data ;
+    # normalizer:
+    fr:observationStatementRule <http://example.org/frames/data/E3#observationStatement> .
+
+:C3 a mira:Claim ; dct:title "Ivermectin is an effective treatment for COVID-19." .
+:C5 a mira:Claim ;
+    dct:title "Ivermectin warrants further investigation as an antiviral against SARS-CoV-2." .
+
+# The citing document reformulated the observation.
+<http://example.org/frames/data/L3#it> a mira:supports ;
+    dgb:source <http://example.org/frames/data/E3#it> ;
+    dgb:destination :C3 ;
+    mira:recontextualizedText "Ivermectin inhibits SARS-CoV-2 replication." ;
+    # normalizer:
+    fr:recontextualizedRule <http://example.org/frames/data/L3#recontextualized> ;
+    fr:recontextualizationRule <http://example.org/frames/data/L3#recontextualization> ;
+    fr:supportLinkRule <http://example.org/frames/data/L3#epistemicLink> .
+
+# Same observation, modest claim, transparent re-contextualization.
+<http://example.org/frames/data/L5#it> a mira:supports ;
+    dgb:source <http://example.org/frames/data/E3#it> ;
+    dgb:destination :C5 ;
+    # normalizer:
+    fr:recontextualizedRule <http://example.org/frames/data/L5#recontextualized> .
+
+# The critic's counter-proposal, and the link-to-link opposition.
+<http://example.org/frames/data/E4#it> a mira:Evidence ;
+    dct:title "At the approved dose, the predicted peak plasma concentration of ivermectin was more than 35 times lower than its in vitro IC50 of about 2 µM" ;
+    mira:sourceDocument :D4 .
+:K3 a mira:Claim ;
+    dct:title "Ivermectin inhibits SARS-CoV-2 replication in cell culture, at concentrations far above those reached in human plasma at the approved dose." ;
+    mira:opposes <http://example.org/frames/data/L3#recontextualization> .
+<http://example.org/frames/data/L4#it> a mira:supports ;
+    dgb:source <http://example.org/frames/data/E4#it> ;
+    dgb:destination :K3 .

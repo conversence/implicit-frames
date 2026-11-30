@@ -1,0 +1,45 @@
+{
+  "description": "evidence.ttl and the edge cases with all stored triggers: the library's content agrees with check_evidence.py (fr:effectiveText there is dct:title here).",
+  "rules": "../rules/evidence.rules.json",
+  "data": ["../evidence.ttl", "../evidence_edge_cases.ttl"],
+  "stripTriggers": false,
+  "prefixes": { "d": "http://example.org/frames/data/" },
+  "steps": [
+    { "op": "describe", "iri": "d:E1#observationStatement", "expect": {
+      "rdf:type": ["mira:Claim"],
+      "dct:title": [{ "literal": "X-ray diffraction of DNA fibers produced an X-shaped pattern with 3.4 nm spacing" }],
+      "dct:creator": [] } },
+    { "op": "describe", "iri": "d:E1#interpretationLink", "expect": {
+      "rdf:type": ["mira:interprets"],
+      "dgb:source": ["d:E1#observationStatement"], "dgb:destination": ["d:Photo51"] } },
+    { "op": "describe", "iri": "d:L1#recontextualized", "expect": {
+      "dct:title": [{ "literal": "X-ray diffraction of DNA fibers produced an X-shaped pattern with 3.4 nm spacing" }] } },
+    { "op": "describe", "iri": "d:L1#recontextualization", "expect": {
+      "rdf:type": ["mira:recontextualizes"],
+      "dgb:source": ["d:E1#observationStatement"], "dgb:destination": ["d:L1#recontextualized"] } },
+    { "op": "describe", "iri": "d:L1#epistemicLink", "expect": {
+      "rdf:type": ["mira:supports"],
+      "dgb:source": ["d:L1#recontextualized"], "dgb:destination": ["d:C1"] } },
+    { "op": "describe", "iri": "d:L2#epistemicLink", "expect": {
+      "rdf:type": ["mira:opposes"],
+      "dgb:source": ["d:L2#recontextualized"], "dgb:destination": ["d:C2"] } },
+    { "op": "describe", "iri": "d:L2#recontextualization", "expect": {
+      "dgb:source": ["d:E1#observationStatement"] } },
+    { "op": "describe", "iri": "d:L1#bycelium", "expect": {
+      "rdf:type": ["byc:Evidence"],
+      "byc:contribution": ["d:Photo51"], "byc:premise": ["d:L1#recontextualized"], "byc:target": ["d:C1"] } },
+    { "op": "describe", "iri": "d:L3#recontextualized", "expect": {
+      "dct:title": [{ "literal": "Ivermectin inhibits SARS-CoV-2 replication." }] } },
+    { "op": "describe", "iri": "d:L3#recontextualization", "expect": {
+      "dgb:source": ["d:E3#observationStatement"] } },
+    { "op": "describe", "iri": "d:L5#recontextualized", "expect": {
+      "dct:title": [{ "literal": "A single 5 µM dose of ivermectin reduced SARS-CoV-2 RNA about 5000-fold in Vero/hSLAM cells after 48 hours" }] } },
+    { "op": "describe", "iri": "d:X2#observationStatement", "expect": {
+      "dct:title": [{ "literal": "Original wording" }] } },
+    { "op": "describe", "iri": "d:Y1#recontextualized", "expect": {
+      "dct:title": [{ "literal": "Existing claim" }] } },
+    { "op": "anomalies", "expect": [
+      { "subject": "d:X2#observationStatement", "property": "dct:title",
+        "stored": [{ "literal": "Later rewording" }] } ] }
+  ]
+}

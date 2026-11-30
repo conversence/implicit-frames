@@ -1,0 +1,94 @@
+# WIP: MIRA Evidence as a frame. See README.md, "Application: MIRA Evidence".
+# mira: terms marked (proposed) do not exist in the MIRA schema yet; fr: rule properties are
+# illustrative. Check with: uv run python v1/check_evidence.py
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dgb: <https://discoursegraphs.com/schema/dg_base#> .
+@prefix mira: <http://purl.org/mira-science/mira#> .
+@prefix fr: <http://example.org/frames/rules#> .
+@prefix : <http://example.org/frames/data/> .
+
+## Epistemic links (proposed): abstract super-relation, mirrored on the class side (punning)
+
+mira:supports rdfs:subPropertyOf mira:epistemicLink ; rdfs:subClassOf mira:epistemicLink .
+mira:opposes rdfs:subPropertyOf mira:epistemicLink ; rdfs:subClassOf mira:epistemicLink .
+
+## General (field) properties and their minting rule sub-properties
+# The general property links the frame to any realization (minted or referenced).
+# The rule sub-property is asserted by the normalizer only when it mints the subframe,
+# at <record>#<local name of the general property>.
+
+# Evidence -> observation statement (a Claim)
+fr:observationStatementRule rdfs:subPropertyOf mira:observationStatement ; rdfs:range mira:Claim .
+fr:observationStatementOf owl:inverseOf mira:observationStatement .
+fr:observationStatementRuleOf owl:inverseOf fr:observationStatementRule .
+
+# Evidence -> observation (proposed: mira:observation), i.e. the interpretation link,
+# a punned relation instance (predicate name mira:interprets is a placeholder)
+fr:observationRule rdfs:subPropertyOf mira:observation ; rdfs:range mira:interprets .
+fr:observationRuleOf owl:inverseOf fr:observationRule .
+
+# Evidence -> epistemic link subframe; one minting rule per polarity, sharing the key
+fr:epistemicLinkRule rdfs:range mira:epistemicLink .
+fr:supportLinkRule rdfs:subPropertyOf fr:epistemicLinkRule ; rdfs:range mira:supports .
+fr:opposeLinkRule rdfs:subPropertyOf fr:epistemicLinkRule ; rdfs:range mira:opposes .
+fr:epistemicLinkRuleOf owl:inverseOf fr:epistemicLinkRule .
+
+## Push chains: frame -> minted subframe only (on the inverse of a rule sub-property)
+
+dct:title owl:propertyChainAxiom ( fr:observationStatementRuleOf mira:observationStatementText ) .
+dct:creator owl:propertyChainAxiom ( fr:observationStatementRuleOf dct:creator ) .
+dgb:source owl:propertyChainAxiom ( fr:observationRuleOf mira:observationStatement ) .
+dgb:destination owl:propertyChainAxiom ( fr:observationRuleOf mira:observationBase ) .
+dgb:source owl:propertyChainAxiom ( fr:epistemicLinkRuleOf mira:observation dgb:source ) .
+dgb:destination owl:propertyChainAxiom ( fr:epistemicLinkRuleOf mira:epistemicLink ) .
+
+## Pull chains: any realization -> frame (on a general property)
+# Pulled text goes to a separate property, so it never mixes with the asserted text;
+# step 2 (effective_text.rq) decides which one wins.
+
+fr:claimText owl:propertyChainAxiom ( mira:observationStatement dct:title ) .
+mira:observationStatement owl:propertyChainAxiom ( mira:observation dgb:source ) .
+mira:observationBase owl:propertyChainAxiom ( mira:observation dgb:destination ) .
+
+## Data. Only the triples marked "normalizer" are not in the records themselves.
+
+# E (alice): statement as text only; everything minted.
+<http://example.org/frames/data/E#it> dct:creator :alice ;
+    mira:observationStatementText "Cells grew faster" ;
+    mira:observationBase :OB ;
+    mira:supports :C ;
+    # normalizer:
+    fr:observationStatementRule <http://example.org/frames/data/E#observationStatement> ;
+    fr:observationRule <http://example.org/frames/data/E#observation> ;
+    fr:supportLinkRule <http://example.org/frames/data/E#epistemicLinkRule> .
+
+# E2 (carol): reuses E's observation, opposes another claim.
+<http://example.org/frames/data/E2#it> dct:creator :carol ;
+    mira:observation <http://example.org/frames/data/E#observation> ;
+    mira:opposes :C2 ;
+    # normalizer:
+    fr:opposeLinkRule <http://example.org/frames/data/E2#epistemicLinkRule> .
+
+# K (bob): an existing claim.
+:K dct:creator :bob ; dct:title "Existing claim" .
+
+# E3 (dave): references K, but also gives a mismatched text; own observation base.
+<http://example.org/frames/data/E3#it> dct:creator :dave ;
+    mira:observationStatement :K ;
+    mira:observationStatementText "Other text" ;
+    mira:observationBase :OB2 ;
+    mira:supports :C ;
+    # normalizer:
+    fr:observationRule <http://example.org/frames/data/E3#observation> ;
+    fr:supportLinkRule <http://example.org/frames/data/E3#epistemicLinkRule> .
+
+# E4 (erin): text only, minted; later someone else writes another title on the minted claim.
+<http://example.org/frames/data/E4#it> dct:creator :erin ;
+    mira:observationStatementText "Original wording" ;
+    mira:observationBase :OB ;
+    mira:supports :C ;
+    # normalizer:
+    fr:observationStatementRule <http://example.org/frames/data/E4#observationStatement> .
+<http://example.org/frames/data/E4#observationStatement> dct:title "Later rewording" .
