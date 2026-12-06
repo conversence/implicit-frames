@@ -106,7 +106,8 @@ Evidence, one target) is in `v1/`, with its reasoning.
 
 Example: `evidence.ttl` (the report's Photograph 51 and ivermectin examples) and
 `evidence_edge_cases.ttl`, with step 2 in `effective_text.rq` and
-`text_anomalies.rq`. Checked by `uv run python check_evidence.py`.
+`text_anomalies.rq`. Checked by `uv run python check_evidence.py`; `uv run python run_fixtures.py`
+checks that these OWL rules agree with the library's rule table.
 
 ### Two frames
 

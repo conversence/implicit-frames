@@ -15,7 +15,8 @@ this file pins down what a library implements. First implementation: `ts/`.
    fetching records.
 
 RDF applications with an OWL RL reasoner can skip the library and use the OWL rendering of
-the rules plus the step-2 SPARQL. The fixtures state where the two must agree.
+the rules plus the step-2 SPARQL. The fixtures state where the two must agree:
+`uv run python run_fixtures.py` checks the OWL path against them.
 
 ## Identifiers
 
