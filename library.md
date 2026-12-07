@@ -1,8 +1,11 @@
-# Frames library: specification (draft 0, 2026-11-27)
+# Frames library: specification (draft 1, 2026-12-06)
 
 What a MIRA application needs, without an OWL reasoner, to reference, materialize and read
 implied subframes. The semantics are in `README.md` ("Mechanism" and "Materialization");
 this file pins down what a library implements. First implementation: `ts/`.
+
+Draft 1 adds constants on variants and required bindings (format `implicit-frames-rules/1`;
+a format 0 table is still valid), and the `unresolved` operation.
 
 ## Pieces
 
@@ -23,15 +26,15 @@ the rules plus the step-2 SPARQL. The fixtures state where the two must agree:
 - A frame is a record whose IRI ends in `#it`. Its subframes are the sibling fragments
   `‹base›#‹key›`. `it` is reserved.
 - References that a rule reads through must be version-pinned; the library does not check
-  this in draft 0.
-- Not in draft 0: nested subframes (`F#a.b`), hashed keys for external rules (the table
+  this in draft 1.
+- Not in draft 1: nested subframes (`F#a.b`), hashed keys for external rules (the table
   gives every key explicitly; the generator will compute hashed ones).
 
-## Rule table, format `implicit-frames-rules/0`
+## Rule table, format `implicit-frames-rules/1`
 
 ```json
 {
-  "format": "implicit-frames-rules/0",
+  "format": "implicit-frames-rules/1",
   "prefixes": { "mira": "http://purl.org/mira-science/mira#", "...": "..." },
   "rules": [
     {
@@ -59,16 +62,38 @@ the rules plus the step-2 SPARQL. The fixtures state where the two must agree:
   has that type; a variant without `when` always applies. The first match wins. It gives
   the trigger property and the subframe's type.
 - `bindings`: `property` on the subframe, `path` from the frame (forward steps only in
-  draft 0), `cascade` (default `false`; the generator sets it from `required` on the
-  subframe class), and an optional `default` path used when `path` yields nothing.
+  draft 1), `cascade` (default `false`; the generator sets it from `required` on the
+  subframe class), an optional `default` path used when `path` yields nothing, and
+  `required` (default `false`).
+- `variants[].constants` (optional): property → value, for values that no path gives, such
+  as an annotation's motivation. A value is a CURIE or `{ "literal": "…" }`. Constants
+  belong to the variant, so they can differ by polarity. A constant's property may not be
+  `rdf:type` or a bound property of the rule.
+
+### Required bindings
+
+A required binding may have no value: the frame lacks data that the subframe needs and that
+cannot be inferred (a passage nobody identified, say). This is not an error. The subframe
+exists, and `unresolved` reports the property, so that tools can show what is missing.
+Cascade only follows values that exist, so an unresolved binding cascades nothing.
+
+### OWL rendering of the draft 1 additions
+
+- A constant is a `hasValue` restriction on the range of the variant's trigger property:
+  `‹trigger› rdfs:range [ owl:onProperty ‹p› ; owl:hasValue ‹v› ]`. Not on the subframe's
+  type, which other resources may share (`mira:Claim`). OWL RL applies it.
+- `required` has no OWL counterpart: an unresolved value is simply absent.
+
+`features.ttl` and `rules/features.rules.json` show both.
 
 ## Path evaluation
 
 `values(n, p)` for a node `n` and a step `p`:
 
 1. If `n` is a canonical subframe IRI and `p` is one of its rule's bound properties: the
-   binding's computed value (its `default` if that is empty). Stored triples are ignored
-   here: on a minted subframe, the frame's values win.
+   binding's computed value (its `default` if that is empty). If `p` is `rdf:type` or a
+   constant of its variant: that value. Stored triples are ignored here: on a minted
+   subframe, the frame's values win.
 2. Else, the stored values of `p` on `n`.
 3. Else, if `p` is the `slot` of a rule that applies to `n`: the canonical IRI `n#key`.
    This is the **implied slot**: the stored value if there is one, otherwise the canonical
@@ -96,14 +121,17 @@ of `F#nonsense` is not a subframe.
   their cascades).
 - `materialize(iri) → Result`: checks the rule applies, marks the subframe, cascades.
 - `describe(iri) → quads`: the content of a materialized subframe: `F trigger F#key`,
-  `F slot F#key` (when there is a slot), its `rdf:type`, and the value of each binding.
+  `F slot F#key` (when there is a slot), its `rdf:type`, its variant's constants, and the
+  value of each binding.
   A binding value that is a subframe IRI appears only if that subframe is materialized
   (on demand, reading 1).
-- `get(iri, property) → terms`: the binding's values; any subframe among them is
-  materialized first (on demand, reading 2).
+- `get(iri, property) → terms`: the binding's (or constant's) values; any subframe among
+  them is materialized first (on demand, reading 2).
+- `unresolved(iri) → properties`: the required bindings of a materialized subframe that have
+  no value; `[]` if it is not materialized.
 - `Result`: the trigger triples to store (only the new ones) and the anomalies.
-- **Anomalies**: a stored value on a minted subframe, for a bound property, that differs
-  from the computed one (README: "a minted claim carrying a title its frame didn't give it").
+- **Anomalies**: a stored value on a minted subframe, for a bound property or a constant,
+  that differs from the computed one (README: "a minted claim carrying a title its frame didn't give it").
   Domain-specific checks, such as an Evidence title differing from a referenced claim,
   stay in SPARQL (`text_anomalies.rq`).
 
@@ -139,8 +167,9 @@ order. CURIEs use the rule table's prefixes plus the fixture's. A value is eithe
 | `describe` | `iri`, `expect`: property → values | for each listed property, the exact set of values in `describe(iri)`; `[]` means absent |
 | `materialize` | `iri`, `expect`: `"ok"` or `"error"` | the call succeeds, or fails because no rule applies |
 | `get` | `iri`, `property`, `expect`: values | the exact set of values returned |
+| `unresolved` | `iri`, `expect`: properties | the exact set of unresolved required bindings |
 
-## Not in draft 0
+## Not in draft 1
 
 The flattened edge (`x mira:supports y`), alternate realizations given as trigger objects
 (`F trigger X` with a non-canonical `X`), inverse path steps, nested subframes, version

@@ -70,6 +70,11 @@ for (const name of readdirSync(FIXTURES).filter((f) => f.endsWith(".json")).sort
             assert.deepEqual(keys(r.values), keys(step.expect.map(value)));
             break;
           }
+          case "unresolved": {
+            const got = await engine.unresolved(iri(step.iri));
+            assert.deepEqual(keys(got), keys(step.expect.map(iri)));
+            break;
+          }
           case "anomalies":
             assert.deepEqual(
               ingested.anomalies.map((a) => [a.subject.value, a.property.value, keys(a.stored)]),

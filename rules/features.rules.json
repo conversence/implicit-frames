@@ -1,0 +1,36 @@
+{
+  "format": "implicit-frames-rules/1",
+  "comment": "Neutral rules exercising format features that the evidence rules do not use: constants on variants (IRI and literal, per variant, read through a path) and required bindings left unresolved. OWL counterpart: ../features.ttl.",
+  "prefixes": {
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "dct": "http://purl.org/dc/terms/",
+    "oa": "http://www.w3.org/ns/oa#",
+    "ex": "http://example.org/ex#"
+  },
+  "rules": [
+    {
+      "key": "assessment",
+      "domain": { "types": ["ex:Excerpt"] },
+      "slot": "ex:assessment",
+      "variants": [
+        { "when": "ex:Disputed", "trigger": "ex:questionRule", "type": "oa:Annotation",
+          "constants": { "oa:motivatedBy": "oa:questioning", "ex:label": { "literal": "question" } } },
+        { "trigger": "ex:assessmentRule", "type": "oa:Annotation",
+          "constants": { "oa:motivatedBy": "oa:assessing", "ex:label": { "literal": "assessment" } } }
+      ],
+      "bindings": [
+        { "property": "oa:hasTarget", "path": ["ex:passage"], "required": true },
+        { "property": "dct:creator", "path": ["dct:creator"] }
+      ]
+    },
+    {
+      "key": "summary",
+      "domain": { "types": ["ex:Excerpt"] },
+      "slot": "ex:summary",
+      "variants": [{ "trigger": "ex:summaryRule", "type": "ex:Summary" }],
+      "bindings": [
+        { "property": "ex:motivation", "path": ["ex:assessment", "oa:motivatedBy"] }
+      ]
+    }
+  ]
+}

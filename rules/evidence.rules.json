@@ -1,5 +1,5 @@
 {
-  "format": "implicit-frames-rules/0",
+  "format": "implicit-frames-rules/1",
   "comment": "Hand-written counterpart of the rules in ../evidence.ttl. cascade = the slot is required on the subframe class (an assumption until the LinkML generator derives it). byc:premise is left on demand on purpose, to exercise that path.",
   "prefixes": {
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",

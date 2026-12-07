@@ -1,0 +1,51 @@
+# Neutral example for two format features: constants on variants, and required bindings
+# that stay unresolved. Rule table: rules/features.rules.json. Fixture: fixtures/features.json.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix oa: <http://www.w3.org/ns/oa#> .
+@prefix ex: <http://example.org/ex#> .
+@prefix : <http://example.org/frames/data/> .
+
+## Rules
+
+# One trigger per variant, sharing the key #assessment.
+ex:assessmentRule rdfs:subPropertyOf ex:anyAssessmentRule .
+ex:questionRule rdfs:subPropertyOf ex:anyAssessmentRule .
+ex:anyAssessmentRule rdfs:subPropertyOf ex:assessment ; rdfs:range oa:Annotation .
+ex:anyAssessmentRuleOf owl:inverseOf ex:anyAssessmentRule .
+
+# Constants: on the trigger's range, not on the subframe's type, which other resources share.
+ex:assessmentRule rdfs:range
+    [ a owl:Restriction ; owl:onProperty oa:motivatedBy ; owl:hasValue oa:assessing ] ,
+    [ a owl:Restriction ; owl:onProperty ex:label ; owl:hasValue "assessment" ] .
+ex:questionRule rdfs:range
+    [ a owl:Restriction ; owl:onProperty oa:motivatedBy ; owl:hasValue oa:questioning ] ,
+    [ a owl:Restriction ; owl:onProperty ex:label ; owl:hasValue "question" ] .
+
+# Bindings. oa:hasTarget is required: when the excerpt has no passage, it stays unresolved.
+oa:hasTarget owl:propertyChainAxiom ( ex:anyAssessmentRuleOf ex:passage ) .
+dct:creator owl:propertyChainAxiom ( ex:anyAssessmentRuleOf dct:creator ) .
+
+ex:summaryRule rdfs:subPropertyOf ex:summary ; rdfs:range ex:Summary .
+ex:summaryRuleOf owl:inverseOf ex:summaryRule .
+# A path that reads a constant of another subframe.
+ex:motivation owl:propertyChainAxiom ( ex:summaryRuleOf ex:assessment oa:motivatedBy ) .
+
+## Data, with triggers stored (OWL alone has no reference rule)
+
+<http://example.org/frames/data/X1#it> a ex:Excerpt ;
+    ex:passage :P1 ;
+    dct:creator :alice ;
+    ex:assessmentRule <http://example.org/frames/data/X1#assessment> ;
+    ex:summaryRule <http://example.org/frames/data/X1#summary> .
+
+# No passage: the assessment's target cannot be inferred.
+<http://example.org/frames/data/X2#it> a ex:Excerpt ;
+    dct:creator :bob ;
+    ex:assessmentRule <http://example.org/frames/data/X2#assessment> .
+
+# The other variant: different constants.
+<http://example.org/frames/data/X3#it> a ex:Excerpt, ex:Disputed ;
+    ex:passage :P3 ;
+    ex:questionRule <http://example.org/frames/data/X3#assessment> .

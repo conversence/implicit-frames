@@ -1,4 +1,4 @@
-// Interpreter for implied subframes (draft 0). Semantics: ../../library.md.
+// Interpreter for implied subframes (draft 1). Semantics: ../../library.md.
 import type { NamedNode, Quad, Term } from "@rdfjs/types";
 import { DataFactory } from "n3";
 import type { Binding, Rule, RuleTable, Variant } from "./rules.ts";
@@ -51,6 +51,10 @@ function sameSet(a: Term[], b: Term[]): boolean {
   const ka = new Set(a.map(termKey));
   const kb = new Set(b.map(termKey));
   return ka.size === kb.size && [...ka].every((k) => kb.has(k));
+}
+
+function constantValues(a: Applied, p: NamedNode): Term[] {
+  return a.variant.constants.filter((c) => c.property.equals(p)).map((c) => c.value);
 }
 
 /** Split an IRI at its last '#': base and key. */
@@ -142,6 +146,7 @@ export class Engine {
     const out: Quad[] = [quad(a.frame, a.variant.trigger, a.iri)];
     if (a.rule.slot) out.push(quad(a.frame, a.rule.slot, a.iri));
     out.push(quad(a.iri, RDF_TYPE, a.variant.type));
+    for (const c of a.variant.constants) out.push(quad(a.iri, c.property, c.value));
     for (const b of a.rule.bindings) {
       for (const v of await this.#bindingValues(a, b, new Set())) {
         // On demand (reading 1): a subframe value shows only once it exists.
@@ -160,6 +165,11 @@ export class Engine {
     if (!applied) throw new NotASubframe(iri.value);
     const result: GetResult = { triggers: [], anomalies: [], values: [] };
     await this.#mark(applied, result);
+    const constants = constantValues(applied, property);
+    if (constants.length) {
+      result.values = constants;
+      return result;
+    }
     const b = applied.rule.bindings.find((b) => b.property.equals(property));
     if (!b) {
       result.values = (await this.resolver.describe(iri))
@@ -175,6 +185,20 @@ export class Engine {
     return result;
   }
 
+  /**
+   * The required bindings of a materialized subframe that nothing gives a value: data the
+   * subframe should have but that cannot be inferred. [] if it is not materialized.
+   */
+  async unresolved(iri: NamedNode): Promise<NamedNode[]> {
+    const a = this.#materialized.get(iri.value);
+    if (!a) return [];
+    const out: NamedNode[] = [];
+    for (const b of a.rule.bindings) {
+      if (b.required && !(await this.#bindingValues(a, b, new Set())).length) out.push(b.property);
+    }
+    return out;
+  }
+
   async #mark(a: Applied, result: Result): Promise<void> {
     if (this.#materialized.has(a.iri.value)) return;
     this.#materialized.set(a.iri.value, a);
@@ -183,9 +207,17 @@ export class Engine {
       this.#storedTriggers.add(a.iri.value);
     }
     const stored = await this.resolver.describe(a.iri);
+    const foreignOf = (p: NamedNode) =>
+      stored.filter((q) => q.predicate.equals(p)).map((q) => q.object);
+    for (const c of a.variant.constants) {
+      const foreign = foreignOf(c.property);
+      if (foreign.length && !sameSet(foreign, [c.value])) {
+        result.anomalies.push({ subject: a.iri, property: c.property, stored: foreign });
+      }
+    }
     for (const b of a.rule.bindings) {
       const values = await this.#bindingValues(a, b, new Set());
-      const foreign = stored.filter((q) => q.predicate.equals(b.property)).map((q) => q.object);
+      const foreign = foreignOf(b.property);
       if (foreign.length && !sameSet(foreign, values)) {
         result.anomalies.push({ subject: a.iri, property: b.property, stored: foreign });
       }
@@ -271,6 +303,8 @@ export class Engine {
       const b = a.rule.bindings.find((b) => b.property.equals(p));
       if (b) return this.#bindingValues(a, b, visiting);
       if (p.equals(RDF_TYPE)) return [a.variant.type];
+      const constants = constantValues(a, p);
+      if (constants.length) return constants;
     }
     // 2. Stored values.
     const stored = (await this.resolver.describe(n))

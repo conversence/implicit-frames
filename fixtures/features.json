@@ -1,0 +1,22 @@
+{
+  "description": "Constants on variants (IRI and literal, chosen by variant, read through a path) and a required binding left unresolved.",
+  "rules": "../rules/features.rules.json",
+  "data": ["../features.ttl"],
+  "stripTriggers": false,
+  "prefixes": { "d": "http://example.org/frames/data/" },
+  "steps": [
+    { "op": "materialized", "expect": ["d:X1#assessment", "d:X1#summary", "d:X2#assessment", "d:X3#assessment"] },
+    { "op": "describe", "iri": "d:X1#assessment", "expect": {
+      "rdf:type": ["oa:Annotation"],
+      "oa:motivatedBy": ["oa:assessing"], "ex:label": [{ "literal": "assessment" }],
+      "oa:hasTarget": ["d:P1"], "dct:creator": ["d:alice"] } },
+    { "op": "unresolved", "iri": "d:X1#assessment", "expect": [] },
+    { "op": "describe", "iri": "d:X2#assessment", "expect": {
+      "oa:motivatedBy": ["oa:assessing"], "oa:hasTarget": [], "dct:creator": ["d:bob"] } },
+    { "op": "unresolved", "iri": "d:X2#assessment", "expect": ["oa:hasTarget"] },
+    { "op": "describe", "iri": "d:X3#assessment", "expect": {
+      "oa:motivatedBy": ["oa:questioning"], "ex:label": [{ "literal": "question" }], "oa:hasTarget": ["d:P3"] } },
+    { "op": "get", "iri": "d:X3#assessment", "property": "oa:motivatedBy", "expect": ["oa:questioning"] },
+    { "op": "describe", "iri": "d:X1#summary", "expect": { "ex:motivation": ["oa:assessing"] } }
+  ]
+}
